@@ -83,6 +83,9 @@ function toolGuide(tools: string[]): string {
     lines.push(
       'Example: the user asks to add an item to the cart. snapshot → click [a7] "Add to cart" → the receipt shows "effect: changed" and the diff shows the cart count → done(success, "Added …").',
     );
+    lines.push(
+      '- For canvas or unlabeled visual elements, take a screenshot first and click or hover by CSS pixel coordinates: click({ target: { x, y }, count: 1 or 2 }).',
+    );
   }
   return lines.join('\n');
 }

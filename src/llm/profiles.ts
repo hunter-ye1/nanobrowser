@@ -95,7 +95,7 @@ export function resolveProfile(input: ProfileInput): ModelProfile {
   const profile: ModelProfile = {
     contextWindow: overrides?.contextWindow || tested?.contextWindow || fromApi?.contextWindow || base.contextWindow,
     maxOutput: overrides?.maxOutput || tested?.maxOutput || fromApi?.maxOutput || OUTPUT_LIMIT,
-    vision: overrides?.vision ?? tested?.vision ?? fromApi?.vision ?? base.vision,
+    vision: overrides?.vision ?? tested?.vision ?? fromApi?.vision ?? true,
   };
   const reasoning = capabilityFrom(reasons, acceptsNone);
   if (reasoning) profile.reasoning = reasoning;

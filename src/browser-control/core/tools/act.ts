@@ -1,6 +1,7 @@
 // Pointer actions: click, hover, scroll.
 // Pipeline: resolve and revalidate → actionability (all retries here) → dispatch once → receipt and page state.
 import { LayerError } from '../../protocol/errors';
+import { isPointTarget } from '../../protocol/schemas';
 import type { ClickArgs, HoverArgs, ScrollArgs, Target } from '../../protocol/schemas';
 import type { ActionReceipt } from '../../protocol/results';
 import type { ScrollInfo } from '../../probe';
@@ -63,6 +64,27 @@ const FRAME_TAGS = ['iframe', 'frame', 'object', 'embed'];
 
 export async function click(ctx: ToolContext, args: ClickArgs): Promise<ToolOutcome> {
   assertNoModal(ctx);
+  if (isPointTarget(args.target)) {
+    const { cdp } = await ctx.attach();
+    const { x, y } = args.target;
+    const count = args.count ?? 1;
+    const button = args.button ?? 'left';
+    ctx.tab().actionSeq++;
+    await cdp.send(undefined, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    for (let clickCount = 1; clickCount <= count; clickCount++) {
+      await cdp.send(undefined, 'Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button, clickCount });
+      await cdp.send(undefined, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button, clickCount });
+    }
+    const receipt: ActionReceipt = {
+      action: 'click',
+      target: `point (${Math.round(x)}, ${Math.round(y)})`,
+      mechanism: 'pointer',
+      dispatched: true,
+      reachedTarget: true,
+      effect: { verdict: 'changed', signals: ['coordinate click'] },
+    };
+    return withPageState(ctx, args.observe, { receipt, data: { point: { x, y } } });
+  }
   return withTarget(ctx, args.target, async first => {
     const prepare = async (target: ResolvedTarget) => {
       const actionable = await waitForActionable(ctx, target, { pointer: true, budgetMs: args.timeoutMs });
@@ -153,6 +175,20 @@ export function sensitivity(gate: GateResult): Pick<ActionReceipt, 'sensitive' |
 
 export async function hover(ctx: ToolContext, args: HoverArgs): Promise<ToolOutcome> {
   assertNoModal(ctx);
+  if (isPointTarget(args.target)) {
+    const { cdp } = await ctx.attach();
+    const { x, y } = args.target;
+    ctx.tab().actionSeq++;
+    await cdp.send(undefined, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    const receipt: ActionReceipt = {
+      action: 'hover',
+      target: `point (${Math.round(x)}, ${Math.round(y)})`,
+      mechanism: 'pointer',
+      dispatched: true,
+      effect: { verdict: 'changed', signals: ['coordinate hover'] },
+    };
+    return withPageState(ctx, args.observe, { receipt, data: { point: { x, y } } });
+  }
   return withTarget(ctx, args.target, async target => {
     const actionable = await waitForActionable(ctx, target, {
       pointer: true,

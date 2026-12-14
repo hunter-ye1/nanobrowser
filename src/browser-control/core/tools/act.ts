@@ -1,7 +1,6 @@
 // Pointer actions: click, hover, scroll.
 // Pipeline: resolve and revalidate → actionability (all retries here) → dispatch once → receipt and page state.
 import { LayerError } from '../../protocol/errors';
-import { isPointTarget } from '../../protocol/schemas';
 import type { ClickArgs, HoverArgs, ScrollArgs, Target } from '../../protocol/schemas';
 import type { ActionReceipt } from '../../protocol/results';
 import type { ScrollInfo } from '../../probe';
@@ -64,7 +63,7 @@ const FRAME_TAGS = ['iframe', 'frame', 'object', 'embed'];
 
 export async function click(ctx: ToolContext, args: ClickArgs): Promise<ToolOutcome> {
   assertNoModal(ctx);
-  if (isPointTarget(args.target)) {
+  if ('x' in args.target && 'y' in args.target) {
     const { cdp } = await ctx.attach();
     const { x, y } = args.target;
     const count = args.count ?? 1;
@@ -175,7 +174,7 @@ export function sensitivity(gate: GateResult): Pick<ActionReceipt, 'sensitive' |
 
 export async function hover(ctx: ToolContext, args: HoverArgs): Promise<ToolOutcome> {
   assertNoModal(ctx);
-  if (isPointTarget(args.target)) {
+  if ('x' in args.target && 'y' in args.target) {
     const { cdp } = await ctx.attach();
     const { x, y } = args.target;
     ctx.tab().actionSeq++;

@@ -27,6 +27,7 @@ const GROUPS: Record<string, AgentTool['group']> = {
   screenshot: 'reading',
   wait: 'reading',
   click: 'acting',
+  drag: 'acting',
   set: 'acting',
   type: 'acting',
   press: 'acting',
@@ -144,6 +145,7 @@ export function kindOf(tool: string, args: Record<string, unknown>): ToolKind {
 /** Page actions that create verification debt. */
 export const PAGE_ACTIONS = new Set([
   'click',
+  'drag',
   'set',
   'fill_form',
   'type',

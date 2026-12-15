@@ -4,6 +4,7 @@ import { z } from 'zod';
 import {
   AskUserArgsSchema,
   ClickArgsSchema,
+  DragArgsSchema,
   FillFormArgsSchema,
   FindArgsSchema,
   HandleDialogArgsSchema,
@@ -117,6 +118,14 @@ export const TOOL_SPECS: ToolSpec[] = [
     name: 'hover',
     description: 'Move the pointer over an element.',
     args: HoverArgsSchema,
+    readOnly: false,
+    capability: 'core',
+    available: true,
+  },
+  {
+    name: 'drag',
+    description: 'Drag the mouse from start coordinates { x, y } to end coordinates { x, y } with smooth timed steps.',
+    args: DragArgsSchema,
     readOnly: false,
     capability: 'core',
     available: true,

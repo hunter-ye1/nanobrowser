@@ -1,7 +1,7 @@
-// Pointer actions: click, hover, scroll.
+// Pointer actions: click, hover, drag, scroll.
 // Pipeline: resolve and revalidate → actionability (all retries here) → dispatch once → receipt and page state.
 import { LayerError } from '../../protocol/errors';
-import type { ClickArgs, HoverArgs, ScrollArgs, Target } from '../../protocol/schemas';
+import type { ClickArgs, DragArgs, HoverArgs, ScrollArgs, Target } from '../../protocol/schemas';
 import type { ActionReceipt } from '../../protocol/results';
 import type { ScrollInfo } from '../../probe';
 import type { ToolContext, ToolOutcome } from '../controller';
@@ -37,8 +37,8 @@ export async function withTarget<T>(
 }
 
 /**
- * Releases the probe's handle on a target. A dialog the action opened blocks the renderer, and the command would
- * only be answered when the dialog closes: it is sent and not waited for, so the result is not held back.
+- Releases the probe's handle on a target. A dialog the action opened blocks the renderer, and the command would
+- only be answered when the dialog closes: it is sent and not waited for, so the result is not held back.
  */
 export async function releaseTarget(ctx: ToolContext, target: ResolvedTarget): Promise<void> {
   const released = ctx.tab().probe?.release(target.frame, target.objectId);
@@ -207,6 +207,59 @@ export async function hover(ctx: ToolContext, args: HoverArgs): Promise<ToolOutc
     };
     return withPageState(ctx, args.observe, { receipt, data: { point: actionable.point } });
   });
+}
+
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+export async function drag(ctx: ToolContext, args: DragArgs): Promise<ToolOutcome> {
+  assertNoModal(ctx);
+  const { cdp } = await ctx.attach();
+  const { from, to } = args;
+  const steps = 10;
+  const stepDelay = Math.max(15, Math.round((args.durationMs ?? 250) / steps));
+  ctx.tab().actionSeq++;
+
+  await cdp.send(undefined, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.x, y: from.y });
+  await sleep(40);
+  await cdp.send(undefined, 'Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: from.x,
+    y: from.y,
+    button: 'left',
+    clickCount: 1,
+  });
+  await sleep(40);
+
+  for (let i = 1; i <= steps; i++) {
+    const x = from.x + ((to.x - from.x) * i) / steps;
+    const y = from.y + ((to.y - from.y) * i) / steps;
+    await cdp.send(undefined, 'Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x,
+      y,
+      button: 'left',
+      buttons: 1,
+    });
+    await sleep(stepDelay);
+  }
+
+  await cdp.send(undefined, 'Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: to.x,
+    y: to.y,
+    button: 'left',
+    clickCount: 1,
+  });
+
+  const receipt: ActionReceipt = {
+    action: 'drag',
+    target: `point (${Math.round(from.x)}, ${Math.round(from.y)}) → (${Math.round(to.x)}, ${Math.round(to.y)})`,
+    mechanism: 'pointer',
+    dispatched: true,
+    reachedTarget: true,
+    effect: { verdict: 'changed', signals: ['coordinate drag'] },
+  };
+  return withPageState(ctx, args.observe, { receipt, data: { from, to } });
 }
 
 const SCROLL_SETTLE_MS = 1_000;

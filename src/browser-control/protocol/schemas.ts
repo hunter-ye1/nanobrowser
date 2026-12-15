@@ -123,6 +123,13 @@ export const PressArgsSchema = z.strictObject({
 
 export const HoverArgsSchema = z.strictObject({ ...actionCommon, target: TargetSchema });
 
+export const DragArgsSchema = z.strictObject({
+  ...actionCommon,
+  from: PointTargetSchema.describe('Start coordinates { x, y } in CSS pixels'),
+  to: PointTargetSchema.describe('End coordinates { x, y } in CSS pixels'),
+  durationMs: z.number().int().min(50).max(5000).optional().describe('Total drag duration in ms (default 250)'),
+});
+
 export const ScrollArgsSchema = z.strictObject({
   ...actionCommon,
   target: TargetSchema.optional().describe('The container to scroll; default: the page'),
@@ -161,9 +168,9 @@ export const HandleDialogArgsSchema = z.strictObject({
 });
 
 /**
- * `upload` (files capability): files into a file input, from local paths (`DOM.setFileInputFiles`) or as bytes
- * (base64), which the probe turns into `File` objects. Exactly one source. Without a target, the input of the pending
- * file chooser.
+- `upload` (files capability): files into a file input, from local paths (`DOM.setFileInputFiles`) or as bytes
+- (base64), which the probe turns into `File` objects. Exactly one source. Without a target, the input of the pending
+- file chooser.
  */
 export const UploadArgsSchema = z.strictObject({
   ...actionCommon,
@@ -204,6 +211,7 @@ export type FillFormArgs = z.infer<typeof FillFormArgsSchema>;
 export type TypeArgs = z.infer<typeof TypeArgsSchema>;
 export type PressArgs = z.infer<typeof PressArgsSchema>;
 export type HoverArgs = z.infer<typeof HoverArgsSchema>;
+export type DragArgs = z.infer<typeof DragArgsSchema>;
 export type ScrollArgs = z.infer<typeof ScrollArgsSchema>;
 export type WaitArgs = z.infer<typeof WaitArgsSchema>;
 export type NavigateArgs = z.infer<typeof NavigateArgsSchema>;
